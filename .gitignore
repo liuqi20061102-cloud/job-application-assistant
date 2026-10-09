@@ -1,0 +1,42 @@
+# ==== 凭据（切勿提交）====
+.env
+
+# ==== 个人简历数据（自行准备，勿提交）====
+resume/
+
+# ==== 投递岗位 JD 与结果（隐私）====
+jd_*.txt
+result*.json
+result_*.json
+
+# ==== 日志 ====
+*.log.txt
+run_*.txt
+*_log*.txt
+
+# ==== 渲染预览缓存 ====
+preview_*/
+
+# ==== 产物 / 临时 / 调试残留 ====
+__pycache__/
+投递结果/
+*.png
+a_checks.json
+a_selftest_checks.json
+_docx_analysis.json
+
+# A 模式实验 / 一次性脚本
+a_mode_demo.py
+run_a.py
+apply_changes_flow.py
+refilter_result.py
+pack_final.py
+dump_a_changes.py
+dump_br.py
+dump_layout.py
+analyze_docx.py
+probe_docx.py
+compare_docx.py
+locate_lines.py
+stitch_compare.py
+HANDOFF.md
