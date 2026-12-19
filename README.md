@@ -1,134 +1,44 @@
-# BOSS直聘投递助手
+# AI 岗位匹配与任务管理系统
 
-> 一条岗位 JD 进去 → 招呼语 + 微调简历 + 投递报告，自动打包到指定文件夹。
+**Python · SQLite · JavaScript**　[架构与表结构](docs/architecture.md) · [状态机](docs/state-machine.md) · [测试报告](docs/test-report.md) · [并发实验](backend/verify_process.py)
 
-面向校招 / 实习海投场景，把「逐条 JD 手动改简历措辞、编招呼语」这段重复劳动，变成一条**安全、可复用**的自动化流水线。
+同一岗位可能出现在不同会话里。如果一个窗口已经执行了任务，另一个窗口还能领取吗？如果窗口在操作后断开，服务端没收到回执，又该怎么恢复？这个个人项目把岗位筛选、材料生成和执行结果分开记录，避免把一次点击当成执行成功。
 
-核心原则：**只重述、只强调简历里真实存在的事实，绝不编造经历或技能。**
+个人使用记录覆盖 **1,094 个去重岗位**。[统计 SQL](docs/usage.sql) 只按岗位 ID 计数。公开版使用虚构任务和本地页面，保留任务管理服务与生成校验，省去真实网站操作、账号、简历和沟通记录。
 
----
+## 核心验证
 
-## 它能做什么
+| 场景 | 处理方式 | 本地实测 |
+| --- | --- | --- |
+| 多个进程抢同一任务 | SQLite 写事务内检查资格，只有条件更新一行才放行 | [4 进程 × 100 轮，每轮 1 次成功](results/process.txt) |
+| 同一进程并发领取 | 互斥锁保护共享连接，状态条件阻止重复领取 | [8 线程，每轮 16 次请求，100 轮通过](results/thread.txt) |
+| 执行后回执丢失 | 重启标为待核对，禁止盲目重试 | [模拟进程退出、重复回执、写锁冲突](backend/verify_process.py) |
+| 生成内容偏离履历 | 校验岗位原文、经历编号、数字与技术词，给出失败原因后重试一次 | [53 项后端测试明细](results/backend.txt) |
 
-- **解析 JD**：抽出硬性要求 / 加分项 / 关键词 / "招什么人" 一句话画像
-- **匹配**：简历素材逐条对照 JD，标 `强 / 弱 / 缺失`，列最强命中点
-- **招呼语**：D 型短钩子，固定三段式 ≤80 字（门槛句 → 钩子句 → 引导句）
-- **简历改动**：只改可改区块，用 `block_id` 锚定，整段替换，内置护栏把关
-- **写回 DOCX**：安全重建手动换行、保留字体格式，不改模板版式
-- **校验 + 打包**：回读校验每一条都落地，格式检查防版式损毁，按岗位打包成文件夹
+## 在本机验证
 
-## 流程
-
-```
-① 解析 JD ──▶ ② 匹配 ──▶ ③ 招呼语 ──▶ ④ 简历改动（护栏把关）
-                                             │
-             ┌───────────────────────────────┘
-             ▼
-⑤ 写回 DOCX ──▶ 回读校验 ──▶ ⑥ 格式检查 + 打包到 <岗位名>/ 文件夹
-```
-
-## 内置护栏（诚实红线 + 版式保护）
-
-1. **素材红线** —— 一切内容只从你的真实素材库出，不凭空捏造
-2. **缺失诚实标注** —— 对不上的要求明确写"缺失"，招呼语不声明没影的事实
-3. **换行数守恒** —— 多行段落改动的换行数量和位置必须原样（否则版式崩）
-4. **显示宽度** —— 改后宽度 ≤ 原文（固定文本框 + 绝对定位分隔线，加宽即叠线）
-5. **开头标签保值** —— "后端："、"1. " 这类标签不能丢
-6. **技术名词保值** —— 不能丢原文里的英文技术词（Docker、Qdrant…）
-7. **拔高词拦截** —— 禁止新造 "主导 / 精通 / 生产级" 等夸大词
-8. **无改动拦截 + 招呼语压长 + L3 不硬塞** —— 空改动丢弃、超 80 字压缩、教程能力不进简历
-
-## 快速开始
-
-### 1. 环境
+从仓库根目录运行，实测 Python 3.12。PDF 相关测试需要可嵌入的中文字体，如系统没有默认字体，请设置环境变量 `BOSS_RESUME_FONT` 指向中文 TTF 或 TTC 文件。
 
 ```bash
-pip install -r requirements.txt
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -B -m unittest discover -s tests -v
+python -B verify_claim.py
+python -B verify_process.py
 ```
 
-复制 `.env.example` 为 `.env`，填入你的大模型 API Key：
+测试使用临时 SQLite 库、模拟模型与本地 HTTP 服务，无需 API 密钥或招聘网站账号。不要用 Python 的 `-O` 参数关闭断言。
 
-```
-QWEN_API_KEY=在这里填你的阿里云百炼key
-OPENAI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-OPENAI_MODEL=qwen-plus
-```
+可选演示：在同一目录运行 `python -m assistant.server --demo`，打开 <http://127.0.0.1:8765>，点击“添加演示岗位”。结束时按 Ctrl+C。演示数据写入本地 `backend/data/demo`。
 
-> 项目走 OpenAI 兼容协议，换成任何 OpenAI 兼容端点（如 DeepSeek、Kimi、通义）都行。
+## 源码入口
 
-### 2. 准备你的简历数据（关键，仓库默认不含个人数据）
+- [Store.claim 与回执处理](backend/assistant/store.py#L304) 控制谁可以执行任务，以及什么情况下必须等待确认。
+- [岗位条件判断](backend/assistant/targeting.py) 处理否定条件、经验要求、地点与可实习时长。
+- [生成与事实校验](backend/assistant/pipeline.py#L271) 把 JD 原文和履历证据分开检查。[失败用例](backend/tests/test_targeting.py) 覆盖岗位要求被误写为个人经历等场景。
+- [HTTP 服务](backend/assistant/server.py) 使用 Python 标准库 ThreadingHTTPServer。[测试](backend/tests/test_core.py#L391) 验证 503、500 和日志脱敏。
+- [早期材料生成工具](MATERIALS.md) 和 [Skill](SKILL.md) 保留原有使用方式。后端仅复用其中需要的离线校验、提示词和 DOCX 写回函数。
 
-在项目根目录建一个 `resume/` 目录，放三样东西：
-
-| 文件 | 说明 |
-|---|---|
-| `resume/resume_template.docx` | 你的简历模板（含文本框；作为版式基准，永不覆盖） |
-| `resume/resume_assets.md` | 你的真实素材库：身份事实 + 项目经历 + 诚实边界 |
-| `resume/resume_blocks.json` | 可写回区块清单，由模板提取，格式见下 |
-
-`resume_blocks.json` 结构：
-
-```json
-{
-  "note": "可写回区块唯一事实源，text 必须与模板文本框逐字一致",
-  "blocks": [
-    {"id": "tech_llm", "location": "技术栈/LLM应用", "text": "LLM应用：..."}
-  ]
-}
-```
-
-从模板提取区块的工具链（顺序执行）：
-
-```bash
-python dump_struct.py       # 从模板 DOCX 提取段落结构，生成 resume_blocks.json
-python re_extract_br.py     # 给多行段落补上 \n 换行信息
-python validate_blocks.py   # 逐字校验 blocks 与模板一致
-```
-
-### 3. 跑一条 JD
-
-```bash
-python run_all.py jd_你的岗位.txt
-```
-
-或把 JD 直接发给接入了本项目的 AI 助手（方式 A）。
-
-结果打包到 `run_all.py` 里 `PACK_ROOT` 指定的目录，每岗位一个文件夹：
-
-```
-<打包目录>/
-└── 岗位名/
-    ├── 简历.docx      # 微调后，直接投
-    ├── 招呼语.txt      # 复制即发
-    ├── 投递报告.md      # 匹配 + 改动 + 缺失
-    └── JD原文.txt      # 岗位要求回看
-```
-
-### 4. 离线回归（不调模型，验证护栏没被改坏）
-
-```bash
-python test_mock.py
-```
-
-## 目录结构
-
-```
-├── main.py              # 核心：解析→匹配→招呼语→改动 + 护栏
-├── run_all.py           # 一键入口：跑全流程 + 格式检查 + 打包
-├── run_jd.py            # 分步入口：只跑模型产出 result.json
-├── apply_changes.py     # 写回 DOCX（安全重建换行、保留格式）
-├── verify_result.py     # 回读校验
-├── test_mock.py         # 离线回归测试（FakeLLM）
-├── dump_struct.py       # 从模板提取 resume_blocks.json
-├── re_extract_br.py     # 给多行区块补 \n 换行信息
-├── validate_blocks.py   # 校验 blocks 与文档逐字一致
-├── SKILL.md             # 完整使用手册
-├── .env.example         # 环境变量模板
-└── requirements.txt
-```
-
-## 隐私声明
-
-- 本仓库**不含任何个人简历数据、API Key、投递记录**，`resume/` 目录需自行准备并加入 `.gitignore`。
-- 上传到自己的仓库前，请再次确认 `.env` 与 `resume/` 未被提交。
-- **不建议**做「自动爬取招聘平台」或「自动投递」：绕过登录/反爬与群发投递违反平台服务条款，有封号与法律风险。本项目的定位是「决策 + 内容 100% 自动化，投递动作由你手动点最后一下」。
+项目由 AI 辅助开发。多进程连接隔离和故障注入实验是整理公开版时补充的验证。个人历史记录来自先前的本地版本。

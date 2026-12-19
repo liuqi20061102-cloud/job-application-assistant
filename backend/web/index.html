@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BOSS 求职助手</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><a class="brand" href="/">B<span>·</span>A <small>求职助手</small></a><div class="header-actions"><span id="mode" class="pill">连接中</span><button id="pair" class="secondary">复制连接码</button><button id="control">开始处理</button></div></header>
+<main>
+ <section class="intro"><div><p class="eyebrow">让每次沟通有据可查</p><h1>把时间留给<br>更重要的机会。</h1><p class="muted">岗位、招呼语、简历与回复，保存在你的电脑上。</p></div><div class="intro-aside"><span id="run-status">正在连接本地服务</span><p id="setup-status">读取配置中…</p><button id="open-setup" class="secondary">编辑我的资料</button><button id="open-model" class="secondary">配置模型</button></div></section>
+ <div id="notice" class="notice" role="status" hidden></div>
+ <section class="toolbar"><div><strong>Python · AI 应用优先</strong><p id="daily-usage" class="muted">读取今日统计…</p></div><button id="open-targeting" class="secondary">筛选与每日上限</button></section>
+ <section id="demo-bar" class="demo-bar" hidden><div><strong>当前为演示模式</strong><span>所有岗位和简历资料均为虚构，不能用于真实投递。</span></div><button id="seed" class="secondary">添加演示岗位</button><a href="/mock-boss" target="_blank" rel="noopener">打开模拟沟通页 ↗</a></section>
+ <section class="toolbar"><div class="tabs"><button class="tab active" data-view="all">全部记录 <span id="total">0</span></button><button class="tab" data-view="human">需要我处理 <span id="attention">0</span></button></div><div class="tools"><input id="search" type="search" placeholder="搜索公司、岗位或 HR" aria-label="搜索记录"><button id="refresh" class="secondary">刷新</button><button id="export" class="secondary">导出备份</button></div></section>
+ <section class="records"><table><thead><tr><th>公司 / 岗位</th><th>HR</th><th>进度</th><th>最近更新</th><th></th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty"><div class="empty-icon">↗</div><h2>从一个合适的岗位开始</h2><p>先填写个人资料，再通过浏览器扩展加入 BOSS 岗位。<br>演示模式可以直接添加虚构岗位体验流程。</p></div></section>
+ <footer><span>资料仅保存在本机 · 关闭服务后停止处理</span><span>第一版 · BOSS 单账号</span></footer>
+</main>
+<dialog id="setup"><form id="profile-form"><div class="dialog-top"><h2>我的简历资料</h2><button type="button" data-close="setup" class="icon-button" aria-label="关闭">×</button></div><p class="muted">这里填写的事实会用于招呼语和岗位版简历。每个岗位保留首次生成时的资料快照。</p><div class="form-grid"><label>姓名<input name="name" required maxlength="60"></label><label>求职方向<input name="headline" required maxlength="120"></label></div><label>联系方式<input name="contact" maxlength="200" placeholder="手机号 / 邮箱（选填）"></label><div id="source-summary" class="hint"></div><label>已确认的经历事实<textarea name="facts" rows="5" required placeholder="填写真实经历、技能、毕业时间、实习时长及不可夸大的边界。"></textarea></label><label>简历段落<textarea id="blocks" rows="11" required placeholder="教育经历 | 示例大学 软件工程 本科在读&#10;技术能力 | 后端：使用 Python、FastAPI 开发接口。&#10;项目经历 | 项目名称及真实职责。"></textarea></label><p class="hint">每行“栏目 | 内容”。段落内用 \n 表示换行。导入时锁定的段落保持锁定，教育经历和基本信息默认锁定。使用固定 A4 简历版式，超过两页将停止发送。</p><div class="dialog-bottom"><button type="button" data-close="setup" class="secondary">取消</button><button type="submit">保存资料</button></div></form></dialog>
+<dialog id="detail"><div class="dialog-top"><h2 id="detail-title">岗位记录</h2><button data-close="detail" class="icon-button" aria-label="关闭">×</button></div><div id="detail-body"></div></dialog>
+<dialog id="targeting"><form id="targeting-form"><div class="dialog-top"><h2>筛选与每日上限</h2><button type="button" data-close="targeting" class="icon-button" aria-label="关闭">×</button></div>
+<p class="muted">优先 Python 后端、AI 应用、RAG 与 Agent 开发。匹配分用于排序，岗位硬要求不符或关键条件未确认时不自动发送。</p>
+<div class="targeting-switches"><label><input type="checkbox" name="enabled"> 启用发送前匹配筛选</label>
+<label><input type="checkbox" name="nationwide"> 全国岗位</label><label><input type="checkbox" name="prefer_remote"> 远程岗位优先</label></div>
+<label>目标城市（选择全国时忽略）<input name="cities" placeholder="合肥、郑州"></label>
+<div class="form-grid"><label>每日首次沟通上限<input name="daily_limit" type="number" min="1" max="150" required></label><label>其中其他相关开发岗上限<input name="related_limit" type="number" min="0" max="15" required></label></div>
+<div class="form-grid"><label>最低匹配分<input name="min_score" type="number" min="50" max="100" required></label><label>每周可到岗天数（选填）<input name="weekly_days" type="number" min="1" max="7"></label></div>
+<label>可连续实习月数（选填）<input name="internship_months" type="number" min="1" max="24"></label>
+<p class="hint">每天按北京时间计数。首次招呼语与简历附件分别统计；HR 索要后才准备附件。执行中和待核对的发送会占用额度，防止重试时超限。是否自动发送请在扩展弹窗选择。</p>
+<div class="dialog-bottom"><button type="button" data-close="targeting" class="secondary">取消</button><button type="submit">保存筛选设置</button></div></form></dialog>
+<dialog id="model"><form id="model-form"><div class="dialog-top"><h2>模型配置</h2><button type="button" data-close="model" class="icon-button" aria-label="关闭">×</button></div><p class="muted">生成时会把相关 JD 和简历资料发送给你选择的模型服务。Key 仅保存在本机，不进入浏览器页面或备份导出。</p><label>模型接口地址<input name="base_url" required type="url"></label><label>模型名称<input name="model" required></label><label>API Key<input name="api_key" type="password" autocomplete="off" placeholder="首次填写；已配置时留空保留原值"></label><div class="dialog-bottom"><button type="button" class="secondary" data-close="model">取消</button><button type="submit">保存模型配置</button></div></form></dialog>
+<script src="/app.js"></script>
+</body></html>

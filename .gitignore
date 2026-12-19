@@ -40,3 +40,13 @@ compare_docx.py
 locate_lines.py
 stitch_compare.py
 HANDOFF.md
+
+# 本地运行数据
+backend/data/
+*.sqlite*
+*.db
+*.docx
+*.pdf
+.venv/
+.env.*
+!.env.example

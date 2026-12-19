@@ -1,0 +1,6 @@
+4 processes, 100 rounds, 100 wins; one per round
+Same job, two contacts: one win; late connections preserved existing claims
+Crash before effect / lost receipt after effect: both blocked until review
+Duplicate receipt: rejected; original evidence preserved
+Write contention: SQLITE_BUSY, no reservation; explicit retry succeeded
+40 tasks, 160 attempts: 40 wins, no missing or repeated claims
