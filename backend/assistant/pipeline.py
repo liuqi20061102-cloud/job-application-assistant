@@ -16,6 +16,7 @@ from pathlib import Path
 from itertools import combinations
 
 from upstream import main as core
+from .evidence import GreetingRejected, check_evidence, tech_terms as greeting_tech_terms
 
 
 def load_env(path):
@@ -156,7 +157,6 @@ def classify_reply(text):
 def guard_changes(blocks, changes, facts):
     by_id={b['id']:b for b in blocks}
     seen=set(); accepted=[]; dropped=[]
-    grounded=core._tech_tokens(facts+'\n'+'\n'.join(b['text'] for b in blocks))
     if not isinstance(changes,list):
         raise ValueError('简历改动格式错误')
     for change in changes:
@@ -174,7 +174,7 @@ def guard_changes(blocks, changes, facts):
             elif core._width_overflow(old,revised)>0: reason='改写超过原段落宽度'
             elif core._label_lost(old,revised): reason='段落标签变化'
             elif core._lost_tokens(old,revised): reason='丢失原有技术词'
-            elif core._ungrounded_new_tokens(old,revised,grounded): reason='新增技术词缺少依据'
+            elif core._ungrounded_new_tokens(old,revised,core._tech_tokens(old)): reason='新增技术词缺少当前段落依据'
             elif core._new_inflate_words(old,revised): reason='新增夸大表达'
             elif set(re.findall(r'\d+(?:\.\d+)?',revised))-set(re.findall(r'\d+(?:\.\d+)?',old)): reason='新增数字事实'
             elif set(re.findall(r'\d+(?:\.\d+)?',old))-set(re.findall(r'\d+(?:\.\d+)?',revised)): reason='丢失数字事实'
@@ -191,16 +191,6 @@ def promises_start_date(text):
         r'(?:随时|立即|立刻|马上|尽快|近期|[本下](?:周|月)|明天|今天|即日|\d{1,2}\s*月(?:\s*\d{1,2}\s*[日号])?'
         r'|(?:\d{1,2}|[一二三四五六七八九十两])\s*个?\s*(?:天|周|月)\s*(?:之内|内|后))'
         r'[^，。；、！?？]{0,5}(?:到岗|入职|开始实习)',text))
-
-
-class GreetingRejected(ValueError):
-    pass
-
-
-def greeting_tech_terms(text):
-    # The greeting can write a known stack as “FastAPI/MySQL” or use a different case.
-    terms=(part.rstrip('.') for token in sorted(core._tech_tokens(text)) for part in token.split('/'))
-    return {term.casefold():term for term in terms if len(term)>1}
 
 
 def greeting_claims(text,jd_compact):
@@ -260,7 +250,12 @@ def grounded_greetings(job,blocks):
         other_task,other_practice,other_focus,other_id=right
         if focus.casefold()==other_focus.casefold():continue
         yield {'text':f'您好，关注{task}和{other_task}。我{practice}，也{other_practice}，方便发您简历吗？',
-               'jd_focus':[focus,other_focus],'evidence_ids':list(dict.fromkeys((ident,other_id)))}
+               'jd_focus':[focus,other_focus],'evidence_ids':list(dict.fromkeys((ident,other_id))),
+               'evidence_claims':[
+                   {'text':f'我{practice}','evidence_id':ident,
+                    'source_quote':next(b['text'] for b in blocks if b['id']==ident)},
+                   {'text':f'也{other_practice}','evidence_id':other_id,
+                    'source_quote':next(b['text'] for b in blocks if b['id']==other_id)}]}
 
 
 class Pipeline:
@@ -289,8 +284,9 @@ class Pipeline:
 从 JD 正文选取一个 4 到 24 字符的原文短语作为 jd_focus，必须是具体任务而非岗位名称、学历、经验年限或通用要求。text 可以用自己的话表达这个任务，并用真实实践说明关联。
 资料里没有的技能可单独用“希望参与”或“想学习”表达意向，后面直接接 JD 里的任务或技术。不要混写为做过、会用或熟悉。
 不要固定某个届别；留空字段不能推断补全。project_sources 是公开教程背景，不是用户原创或任职证明。
-个人能力表述只能来自 facts 与 blocks。evidence_ids 引用实际支撑正文中个人动作的段落，并遵守 boundaries 中的边界。输出前自检：岗位任务与所选动作之间是否有直接关系，HR 能否就这条经历继续追问。
-输出 JSON：{"text":"招呼语","jd_focus":"招呼语对应的 JD 原文任务短语","evidence_ids":["引用的段落id"]}。
+个人能力表述必须在被引用的 blocks 原文片段中有依据。facts 只供理解背景，不能把其他项目的技术或数字移到当前项目。遵守 boundaries 中的边界。
+将每一项个人能力声明绑定到单个 evidence_id 和对应的 source_quote。source_quote 必须是该段落中的连续原文。text 片段必须在完整招呼语中出现且不重叠。不同项目要拆成不同声明，不能合并来源后借用技术词、数字或项目名称。evidence_ids 只列实际使用的来源。
+输出 JSON：{"text":"招呼语全文","jd_focus":"JD 原文任务短语","evidence_ids":["段落id"],"evidence_claims":[{"text":"全文中的个人声明片段","evidence_id":"单个段落id","source_quote":"该段落中的原文片段"}]}。
 已确认资料：%s
 岗位要求：%s
 匹配情况（仅供参考，不能替代用户事实）：%s'''
@@ -324,6 +320,8 @@ class Pipeline:
                 raise GreetingRejected('自动生成的招呼语使用了需核对的能力表述（'+'、'.join(stronger[:4])+'）')
             if set(re.findall(r'\d+(?:\.\d+)?',claims))-set(re.findall(r'\d+(?:\.\d+)?',assets)):
                 raise GreetingRejected('招呼语包含新增数字事实')
+            bound_claims=check_evidence(result,material['blocks'],
+                lambda value:greeting_claims(value,jd_compact),greeting_has_next_step)
             focus=result.get('jd_focus')
             if from_model:
                 phrase=''.join(focus.split()) if isinstance(focus,str) else ''
@@ -334,6 +332,7 @@ class Pipeline:
             if text==avoid or (is_used is not None and is_used(text)):
                 raise GreetingRejected('招呼语与其他岗位重复，请换一个真实的 JD 任务切入点')
             return {'greeting':text,'analysis':{'parsed':parsed,'matched':matched,'evidence_ids':evidence,
+                    'evidence_claims':bound_claims,
                     'jd_focus':focus,'greeting_source':'model' if from_model else 'local_evidence'}}
 
         failure=None

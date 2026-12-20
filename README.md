@@ -13,7 +13,7 @@
 | 多个进程抢同一任务 | SQLite 写事务内检查资格，只有条件更新一行才放行 | [4 进程 × 100 轮，每轮 1 次成功](results/process.txt) |
 | 同一进程并发领取 | 互斥锁保护共享连接，状态条件阻止重复领取 | [8 线程，每轮 16 次请求，100 轮通过](results/thread.txt) |
 | 执行后回执丢失 | 重启标为待核对，禁止盲目重试 | [模拟进程退出、重复回执、写锁冲突](backend/verify_process.py) |
-| 生成内容偏离履历 | 校验岗位原文、经历编号、数字与技术词，给出失败原因后重试一次 | [53 项后端测试明细](results/backend.txt) |
+| 生成内容偏离履历 | 按声明绑定经历编号与原文片段，在对应范围校验数字和技术词，失败后重试一次 | [后端回归记录](results/backend.txt) |
 
 ## 在本机验证
 
@@ -37,7 +37,7 @@ python -B verify_process.py
 
 - [Store.claim 与回执处理](backend/assistant/store.py#L304) 控制谁可以执行任务，以及什么情况下必须等待确认。
 - [岗位条件判断](backend/assistant/targeting.py) 处理否定条件、经验要求、地点与可实习时长。
-- [生成与事实校验](backend/assistant/pipeline.py#L271) 把 JD 原文和履历证据分开检查。[失败用例](backend/tests/test_targeting.py) 覆盖岗位要求被误写为个人经历等场景。
+- [生成与事实校验](backend/assistant/pipeline.py#L266) 按声明检查对应经历的技术词和数字。[归因校验复盘](docs/evidence-validation.md) 说明跨项目借词的修正及边界。[失败用例](backend/tests/test_targeting.py) 覆盖岗位要求被误写为个人经历等场景。
 - [HTTP 服务](backend/assistant/server.py) 使用 Python 标准库 ThreadingHTTPServer。[测试](backend/tests/test_core.py#L391) 验证 503、500 和日志脱敏。
 - [早期材料生成工具](MATERIALS.md) 和 [Skill](SKILL.md) 保留原有使用方式。后端仅复用其中需要的离线校验、提示词和 DOCX 写回函数。
 

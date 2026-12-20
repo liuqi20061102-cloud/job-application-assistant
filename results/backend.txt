@@ -30,6 +30,19 @@ test_receipt_not_click_alone (test_core.StoreTests.test_receipt_not_click_alone)
 test_rotating_boss_watermark_does_not_change_existing_job (test_core.StoreTests.test_rotating_boss_watermark_does_not_change_existing_job) ... ok
 test_stable_job_hr_identity (test_core.StoreTests.test_stable_job_hr_identity) ... ok
 test_unbound_recruiter_is_preview_only (test_core.StoreTests.test_unbound_recruiter_is_preview_only) ... ok
+test_claim_validation_does_not_pool_two_projects (test_evidence.EvidenceTests.test_claim_validation_does_not_pool_two_projects) ... ok
+test_listing_every_id_does_not_replace_claim_mapping (test_evidence.EvidenceTests.test_listing_every_id_does_not_replace_claim_mapping) ... ok
+test_local_multi_source_fallback_keeps_practices_separate (test_evidence.EvidenceTests.test_local_multi_source_fallback_keeps_practices_separate) ... ok
+test_misleading_second_project_name_is_rejected (test_evidence.EvidenceTests.test_misleading_second_project_name_is_rejected) ... ok
+test_project_label_must_match_claim_source (test_evidence.EvidenceTests.test_project_label_must_match_claim_source) ... ok
+test_quoted_fragment_cannot_borrow_from_rest_of_block (test_evidence.EvidenceTests.test_quoted_fragment_cannot_borrow_from_rest_of_block) ... ok
+test_resume_edit_cannot_move_a_tech_word_to_another_project (test_evidence.EvidenceTests.test_resume_edit_cannot_move_a_tech_word_to_another_project) ... ok
+test_separate_claims_remain_bound_to_their_sources (test_evidence.EvidenceTests.test_separate_claims_remain_bound_to_their_sources) ... ok
+test_single_source_legacy_draft_is_still_accepted (test_evidence.EvidenceTests.test_single_source_legacy_draft_is_still_accepted) ... ok
+test_source_quote_must_exist_in_referenced_block (test_evidence.EvidenceTests.test_source_quote_must_exist_in_referenced_block) ... ok
+test_unmapped_technical_statement_is_rejected (test_evidence.EvidenceTests.test_unmapped_technical_statement_is_rejected) ... ok
+test_unreferenced_project_cannot_supply_number (test_evidence.EvidenceTests.test_unreferenced_project_cannot_supply_number) ... ok
+test_unreferenced_project_cannot_supply_tech_word (test_evidence.EvidenceTests.test_unreferenced_project_cannot_supply_tech_word) ... ok
 test_concurrent_limit_and_distinct_resume_counter (test_targeting.DailyLimitTests.test_concurrent_limit_and_distinct_resume_counter) ... ok
 test_day_rollover_and_restart_preserve_reservations (test_targeting.DailyLimitTests.test_day_rollover_and_restart_preserve_reservations) ... ok
 test_duplicate_job_different_hr_and_unbound (test_targeting.DailyLimitTests.test_duplicate_job_different_hr_and_unbound) ... ok
@@ -53,6 +66,6 @@ test_unknowns_are_not_invented (test_targeting.MatchingTests.test_unknowns_are_n
 test_wrong_role_and_hard_requirements (test_targeting.MatchingTests.test_wrong_role_and_hard_requirements) ... ok
 
 ----------------------------------------------------------------------
-Ran 53 tests in 3.948s
+Ran 66 tests in 3.414s
 
 OK

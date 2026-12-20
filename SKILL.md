@@ -21,15 +21,15 @@ description: 根据岗位 JD 和用户提供的真实经历，组织岗位解析
 1. 解析 JD，提取具体任务、硬性条件和加分项，保留相关原文。
 2. 建立匹配表，每一行包含岗位要求、经历编号、支撑片段和匹配程度，缺项注明待补充。
 3. 生成两到三句沟通文案，先说明关注的具体任务，再给出一项有依据的实践，最后提出便于回复的下一步。通常控制在 65—80 个字符，上限 100 个字符，不补写未确认的开始日期。
-4. 输出文案时同时给出 jd_focus 和 evidence_ids。jd_focus 引用 4—24 个字符的 JD 具体任务原文，evidence_ids 引用实际支撑个人能力表述的经历编号。
-5. 校验原文片段、编号、技术词、数字与能力表述。失败后附上具体原因，重新生成一次。第二次仍失败就保留失败原因供人工处理。
+4. 输出文案时同时给出 jd_focus、evidence_ids 和 evidence_claims。jd_focus 引用 4—24 个字符的 JD 具体任务原文，evidence_ids 引用实际使用的经历编号，evidence_claims 将各项个人声明关联到单个编号和该段落的连续原文 source_quote。不同项目分别列声明，避免把技术词或数字移到其他经历。
+5. 逐项校验原文片段、编号、正文位置，并在各自证据片段内检查技术词、数字与能力表述。失败后附上具体原因，重新生成一次。第二次仍失败就保留失败原因供人工处理。
 6. 如需改写简历，按 block_id 输出原文、改写文本和依据。提交前检查原有技术词、标签及版式约束，输出预览与改动对照。
 
 ## 输出约定
 
 先提供岗位与经历匹配表，再提供沟通文案和依据。调整简历时另给出逐段改动对照。对未确认的技能、数字或条件保留问题清单，不自动补全。
 
-对话工具执行本文件时按以上步骤逐项检查。脚本模式中的确定性校验由 [Pipeline.greeting](backend/assistant/pipeline.py#L271) 和 [guard_changes](backend/assistant/pipeline.py) 完成，包括有限重试。规则检查的范围以代码为准，语义是否贴切仍需阅读预览。
+对话工具执行本文件时按以上步骤逐项检查。脚本模式中的确定性校验由 [Pipeline.greeting](backend/assistant/pipeline.py#L266) 和 [guard_changes](backend/assistant/pipeline.py) 完成，包括有限重试。规则检查的范围以代码为准，语义是否贴切仍需阅读预览。
 
 ## 本地演示
 
@@ -50,8 +50,10 @@ python -m assistant.server --demo
 | 环节 | 实现 | 验证 |
 | --- | --- | --- |
 | JD 解析与素材匹配 | [数据模型和提示词](backend/upstream/main.py) | [流程测试](backend/tests/test_core.py) |
-| 文案生成、证据校验与重试 | [生成流水线](backend/assistant/pipeline.py#L271) | [事实和文案校验测试](backend/tests/test_targeting.py) |
+| 文案生成、证据校验与重试 | [生成流水线](backend/assistant/pipeline.py#L266) | [事实和文案校验测试](backend/tests/test_targeting.py) |
 | 简历段落改写检查 | [guard_changes](backend/assistant/pipeline.py) | [改写边界测试](backend/tests/test_core.py) |
 | 已校验段落写回 DOCX | [写回函数](backend/upstream/apply_changes.py) | 模板及目标段落由用户在本地提供 |
 
 [后端测试记录](results/backend.txt) · [任务状态机](docs/state-machine.md) · [项目首页](README.md)
+
+[跨经历归因的修正与限制](docs/evidence-validation.md) 说明单来源兼容格式、多来源声明映射以及中文语义仍需人工阅读的边界。

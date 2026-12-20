@@ -6,7 +6,7 @@
 
 | 场景 | 负载或注入方法 | 结果 |
 | --- | --- | --- |
-| [后端回归](../results/backend.txt) | unittest，含接口、模型异常、证据约束与筛选 | 53/53 通过 |
+| [后端回归](../results/backend.txt) | unittest，含接口、模型异常、证据约束与筛选 | 66/66 通过 |
 | [同一任务多线程竞争](../results/thread.txt) | 8 线程，每轮 16 次请求 | 100 轮均只有 1 次成功 |
 | [重启、迟到回执](../backend/verify_claim.py) | 每类重复 10 轮 | 两类各 10/10 通过 |
 | [同一任务多进程竞争](../results/process.txt) | 4 个 spawn 进程、独立连接，每轮用屏障同步 | 400 次尝试共 100 次成功，每轮 1 次 |
@@ -20,3 +20,5 @@
 [线程测试实现](../backend/tests/test_core.py#L109) · [进程实验及断言](../backend/verify_process.py) · [进程输出](../results/process.txt)
 
 另有 1,094 个岗位来自个人本地记录，按北京时间 2026-10-28 至 2026-11-18 的岗位 ID 去重。[只读查询](usage.sql) 可查看口径，原数据库不公开。这个数字描述个人记录规模，不能用于推断并发容量、用户数或求职效果。
+
+最新回归包含跨经历归因检查，使用固定模拟响应验证。[复盘与新增边界](evidence-validation.md) · [前版 53 项测试记录](../results/backend-v7.txt)。

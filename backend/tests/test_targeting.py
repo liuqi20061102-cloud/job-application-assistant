@@ -108,7 +108,11 @@ class MatchingTests(unittest.TestCase):
         fit=assess(item,DEMO_PROFILE,CONFIG)
         drafts=iter([
             {'text':'您好，我用 Python 开发接口，方便发您简历吗？','jd_focus':'开发接口','evidence_ids':['skills']},
-            {'text':'看到岗位重视异常输入测试，我用 Python 开发过接口，也写过异常输入测试。期待进一步交流。','jd_focus':'异常输入测试','evidence_ids':['project']},
+            {'text':'看到岗位重视异常输入测试，我用 Python 开发过接口，也写过异常输入测试。期待进一步交流。',
+             'jd_focus':'异常输入测试','evidence_ids':['skills','project'],
+             'evidence_claims':[
+                 {'text':'我用 Python 开发过接口','evidence_id':'skills','source_quote':DEMO_PROFILE['blocks'][1]['text']},
+                 {'text':'也写过异常输入测试','evidence_id':'project','source_quote':DEMO_PROFILE['blocks'][2]['text']}]},
         ])
         with tempfile.TemporaryDirectory() as root:
             result=Pipeline(root,model=lambda _:next(drafts)).greeting(item,DEMO_PROFILE,fit)
@@ -135,7 +139,14 @@ class MatchingTests(unittest.TestCase):
         calls=[]
         def model(prompt):
             calls.append(prompt)
-            return {'text':draft,'jd_focus':'容器化上线','evidence_ids':['skills']}
+            return {'text':draft,'jd_focus':'容器化上线','evidence_ids':['skills','project'],
+                    'evidence_claims':[
+                        {'text':'我用 Python 和 FastAPI 做过接口','evidence_id':'skills',
+                         'source_quote':DEMO_PROFILE['blocks'][1]['text']},
+                        {'text':'和异常输入测试','evidence_id':'project',
+                         'source_quote':DEMO_PROFILE['blocks'][2]['text']},
+                        {'text':'也做过本地数据管理','evidence_id':'skills',
+                         'source_quote':DEMO_PROFILE['blocks'][1]['text']}]}
         self.assertGreater(len(draft),80)
         with tempfile.TemporaryDirectory() as root:
             pipeline=Pipeline(root,model=model)
